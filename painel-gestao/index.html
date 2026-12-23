@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Painel de gestão</title>
+<meta name="description" content="Painel de BI para distribuidoras, no navegador, com empresa fictícia para demonstração.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<link rel="stylesheet" href="css/estilo.css"></head><body>
+<header class="topo"><div class="pg"><h1 id="tit">Painel de gestão</h1><span id="upd"></span>
+<label class="btn">Abrir pasta de dados<input id="pick" type="file" webkitdirectory multiple hidden></label>
+<details id="gdd"><summary>Google Drive</summary><div class="flt" id="gdrow"><label>Link da pasta do Google Drive<input id="gl" value=""></label>
+<label>Chave de API do Google<input id="gk" type="password" placeholder="cole a chave aqui"></label><button class="btn" id="gd">Carregar do Drive</button></div></details></div></header>
+<nav class="nv" aria-label="Áreas do painel"><div class="pg" id="areas"></div></nav><div class="pg">
+<div id="msg" class="card" style="margin-top:16px">Use o <b>link do Google Drive</b> (com a chave de API) ou clique em <b>Abrir pasta de dados</b> e escolha a pasta <i>dados</i> (com <i>movimentos</i>, <i>cadastros</i>, estoque_atual.csv, receber_atual.csv e pagar_atual.csv). Os arquivos são lidos só no seu navegador, nada é enviado.</div>
+<main id="app" hidden>
+<div id="subs"></div>
+<div class="flt" id="tf"><button class="lk" id="ftg" type="button" aria-expanded="false">Mais filtros</button>
+<label data-f="pe">Período<select id="pe"><option value="mes">Mês atual</option><option value="mant">Mês passado</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="ano">Este ano</option><option value="12">Últimos 12 meses fechados</option><option value="x">Escolher datas</option></select></label>
+<label data-f="di">De<input type="date" id="di"></label><label data-f="df">Até<input type="date" id="df"></label>
+<label data-f="fi">Filial<select id="fi"></select></label><label data-f="ve">Vendedor<select id="ve"></select></label>
+<label data-f="de">Departamento<select id="de"></select></label><label data-f="fo">Fornecedor<select id="fo"></select></label>
+<label data-f="cl">Cliente (nome ou código)<input id="cl"></label><label data-f="pr">Produto (nome ou código)<input id="pr"></label>
+<label data-f="co">Comparar com<select id="co"><option value="ano">Mesmo período do ano anterior</option><option value="ant">Período anterior</option></select></label><label data-f="es" id="esl">Escopo<select id="es"><option value="c">Comercial</option><option value="t">Todos os departamentos</option></select></label><button class="lk" id="rs">Limpar filtros</button></div>
+<section id="novo"></section>
+<section id="s-res" hidden><div class="kp" id="k-res"></div>
+<div class="card" style="margin-bottom:10px"><h2>Venda líquida e margem no período</h2><div class="cv"><div id="c-res"></div></div></div>
+<div class="g"><div class="card"><h2>Por tipo de operação</h2><div class="w" id="t-op"></div></div>
+<div class="card"><h2>Por departamento</h2><div class="w" id="t-de"></div></div>
+<div class="card"><h2>Por fornecedor</h2><div class="w" id="t-fo"></div></div>
+<div class="card"><h2>Por vendedor</h2><div class="w" id="t-ve"></div></div>
+<div class="card"><h2>Por cliente</h2><div class="w" id="t-cl"></div></div><div class="card"><h2>Por produto</h2><div class="w" id="t-pd"></div></div></div></section>
+<section id="s-ana" hidden><div class="flt">
+<label>Linhas<select id="a1"></select></label><label>Cruzar com (colunas)<select id="a2"></select></label>
+<label>Medida do cruzamento<select id="am"></select></label>
+<label>Comparar com período anterior<select id="ac"><option value="">Não</option><option value="1">Sim (medida escolhida)</option></select></label></div>
+<div id="x-ana"></div><div class="card"><h2 id="a-t"></h2><div class="w" id="t-a" style="max-height:640px"></div></div></section>
+<section id="s-frn" hidden><small>Custo da última entrada. Venda líquida de estornos. Troca = devoluções com avaria.</small>
+<div class="kp" id="k-frn"></div><div id="x-frn"></div><div class="card"><div class="w" id="t-frn" style="max-height:640px"></div></div></section>
+<section id="s-pos" hidden><div class="flt"><label>Nível<select id="p1"><option>produto</option><option>departamento</option><option>fornecedor</option></select></label>
+<label>Item (digite e escolha na lista)<input id="pi" list="pl" style="width:340px;max-width:100%"><datalist id="pl"></datalist></label>
+<label>Base de clientes<select id="pb"><option value="a">Compraram algo no período</option><option value="t">Todos os cadastrados</option></select></label>
+<label>Meta de clientes<input id="mtc" inputmode="numeric" placeholder="ex.: 550" style="width:120px"></label>
+<label>Meta de clientes conta<select id="mtb"><option value="g">Mais de 1 kg</option><option value="t">Total positivados</option></select></label>
+<label>Meta de kg<input id="mtk" inputmode="decimal" placeholder="ex.: 80.000" style="width:120px"></label></div>
+<small>Kg líquido = venda + bonificação − devoluções e estornos do item no período. Positivado = Kg líquido maior que zero; quem devolveu tudo fica em não positivados.</small>
+<div class="kp" id="k-pos"></div><div id="x-pos"></div><div class="g"><div class="card"><h2>Positivados com mais de 1 kg</h2><div class="w" id="t-ps"></div></div><div class="card"><h2>Positivados com até 1 kg</h2><div class="w" id="t-pp"></div></div><div class="card"><h2>Clientes não positivados</h2><div class="w" id="t-np"></div></div></div></section>
+<section id="s-com" hidden><style>
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-bottom:10px}
+.cm h2{display:flex;justify-content:space-between;gap:6px}.cm h2 small{font-weight:400}
+.cm table{width:100%}.cm td{padding:3px 4px;border-bottom:1px solid var(--bd)}.cm td:last-child{text-align:right;white-space:nowrap}
+.cm input{width:110px;text-align:right;padding:3px 6px}.cm input.lg{width:100%;max-width:none;text-align:left}
+.cm .tt td{font-weight:700}.cm .rc td{font-weight:700;font-size:15px;border-bottom:0}.cm .sb td{color:var(--mu);font-size:12px}
+.cm.z{opacity:.6}</style>
+<div class="flt"><label>Limite de troca (%)<input id="clim" inputmode="decimal" value="3" style="width:90px"></label>
+<label>Devoluções de outras origens<select id="cout"><option value="t">Somar na troca</option><option value="e">Tratar como estorno</option><option value="i">Não considerar</option></select></label>
+<label>Mostrar<select id="cver"><option value="c">Só RCAs com % de comissão</option><option value="t">Todos os RCAs</option></select></label>
+<label>&nbsp;<button class="btn" id="cfgS" type="button">Salvar configurações</button></label><label>&nbsp;<span class="btn">Carregar configurações<input id="cfgL" type="file" accept=".json" hidden></span></label></div>
+<div class="card" id="cfgAv" style="margin:8px 0" hidden></div>
+<small>Comissão = % × (venda − troca). Troca = devoluções com avaria + indenizações. O excedente ao limite de troca é descontado do total. Percentuais específicos: f12=5; d3=6 (f = fornecedor, d = departamento).</small><div id="com-av"></div>
+<div class="kp" id="k-com"></div><div id="x-com"></div><div class="cg" id="c-com"></div>
+<div class="card"><h2>Resumo por RCA</h2><div class="w" id="t-com"></div></div></section>
+<section id="s-est" hidden><div id="x-est"></div><div class="flt"><label>Agrupar por<select id="e1"></select></label></div><div class="kp" id="k-est"></div>
+<div class="card"><div class="w" id="t-est" style="max-height:600px"></div></div></section>
+<section id="s-rec" hidden><div class="flt"><label>Período (De/Até) pela data de<select id="rdt"><option value="dv">Vencimento</option><option value="em">Emissão</option><option value="dp">Pagamento</option><option value="">Não filtrar por data</option></select></label></div><small>Usa todos os filtros do topo. Com departamento, fornecedor ou produto escolhidos, cada título entra com a parte da nota de venda que é daquele departamento, fornecedor ou produto (proporcional ao valor dos itens).</small><div id="rec-av"></div><div class="kp" id="k-rec"></div>
+<div class="g"><div class="card"><h2>Vencimentos por semana (R$)</h2><div class="cv"><div id="c-rf"></div></div></div>
+<div class="card"><h2>Em aberto por atraso (R$)</h2><div class="cv"><div id="c-ra"></div></div></div>
+<div class="card"><h2>Clientes com títulos vencidos</h2><div class="w" id="t-rdv"></div></div>
+<div class="card"><h2>Em aberto por vendedor</h2><div class="w" id="t-rve"></div></div>
+<div class="card"><h2>Em aberto por tipo de cobrança</h2><div class="w" id="t-rcb"></div></div>
+<div class="card"><h2>Em aberto por departamento</h2><div class="w" id="t-rde"></div></div></div>
+<div class="card"><h2>Títulos em aberto</h2><div class="w" id="t-rl" style="max-height:600px"></div></div></section>
+<section id="s-nf" hidden><style>
+.nfh{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 14px;margin:6px 0 10px}.nfh div small{display:block;color:var(--mu);font-size:11px}
+.bdg{display:inline-block;padding:3px 10px;border-radius:12px;font-weight:700;font-size:13px;color:#fff}.bdg.ok{background:var(--ok)}.bdg.bad{background:var(--bad)}.bdg.wr{background:#d97706}
+.nfl button{margin:3px 6px 3px 0}</style>
+<div class="flt"><label>Número da nota<input id="nfn" inputmode="numeric" placeholder="ex.: 123456" style="width:140px"></label>
+<label>Filial (opcional)<input id="nff" style="width:80px"></label><label>&nbsp;<button id="nfb">Consultar</button></label></div>
+<small>Consulta notas de saída pelo número: situação (normal, cancelada, estornada ou com devolução), datas, notas de entrada ligadas, itens com preço e tributação (ICMS, redução de base, ST, PIS/COFINS, IPI, FCP, cesta básica, IBS/CBS). Os arquivos de notas só são lidos quando você consulta.</small>
+<div id="nf-r"></div><div id="x-nf" style="margin-top:16px"></div></section>
+<section id="s-pag" hidden><div class="flt"><label>Período (De/Até) pela data de<select id="pdt"><option value="dv">Vencimento</option><option value="dp">Pagamento</option><option value="">Não filtrar por data</option></select></label></div><small>Contas a pagar só tem período e fornecedor; por isso os outros filtros não aparecem nesta aba.</small><div class="kp" id="k-pag"></div>
+<div class="g"><div class="card"><h2>Vencimentos por semana (R$)</h2><div class="cv"><div id="c-pf"></div></div></div>
+<div class="card"><h2>Em aberto por atraso (R$)</h2><div class="cv"><div id="c-pa"></div></div></div>
+<div class="card"><h2>Por fornecedor (em aberto)</h2><div class="w" id="t-pfo"></div></div>
+<div class="card"><h2>Por conta contábil (em aberto)</h2><div class="w" id="t-pct"></div></div></div>
+<div class="card"><h2>Lançamentos em aberto</h2><div class="w" id="t-pl" style="max-height:600px"></div></div></section>
+</main>
+<footer>Klinger M. Henrique, <a href="mailto:klinger_m@hotmail.com">klinger_m@hotmail.com</a>. Os arquivos são lidos só no seu navegador.</footer></div>
+<script src="js/nucleo.js"></script>
+<script src="js/gestao.js"></script>
+<script src="js/demo.js"></script></body></html>
